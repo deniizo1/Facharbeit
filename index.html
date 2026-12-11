@@ -1,1 +1,143 @@
-const WORKER_URL = "https://facharbeit-ki.deniz-kilicsoy.workers.dev";
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>KI-Assistent: Facharbeit Online-Piraterie &amp; Netflix</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --accent: #38bdf8;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --user-bubble: #0284c7;
+      --bot-bubble: #334155;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { background: var(--bg); color: var(--text); height: 100dvh; display: flex; flex-direction: column; }
+    header { padding: 16px 20px; background: var(--card); border-bottom: 1px solid #334155; display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+    header h1 { font-size: 1.05rem; font-weight: 600; }
+    header span { font-size: 0.78rem; color: var(--accent); background: rgba(56,189,248,0.12); padding: 4px 10px; border-radius: 999px; white-space: nowrap; }
+    #chat { flex: 1; overflow-y: auto; padding: 20px; display: flex; flex-direction: column; gap: 14px; }
+    .msg { max-width: 85%; padding: 12px 16px; border-radius: 16px; line-height: 1.5; font-size: 0.98rem; white-space: pre-wrap; }
+    .bot { background: var(--bot-bubble); align-self: flex-start; border-bottom-left-radius: 4px; }
+    .user { background: var(--user-bubble); align-self: flex-end; border-bottom-right-radius: 4px; }
+    .suggestions { display: flex; flex-wrap: wrap; gap: 8px; padding: 0 20px 12px; }
+    .chip { background: var(--card); border: 1px solid #475569; color: var(--text); padding: 8px 12px; border-radius: 999px; font-size: 0.85rem; cursor: pointer; }
+    .chip:active { background: var(--accent); color: #0f172a; }
+    form { display: flex; gap: 10px; padding: 14px 20px; background: var(--card); border-top: 1px solid #334155; }
+    input { flex: 1; background: var(--bg); border: 1px solid #475569; color: var(--text); padding: 12px 16px; border-radius: 12px; font-size: 1rem; outline: none; }
+    input:focus { border-color: var(--accent); }
+    button[type="submit"] { background: var(--accent); color: #0f172a; border: none; padding: 0 20px; border-radius: 12px; font-weight: 600; font-size: 0.98rem; cursor: pointer; }
+    button[type="submit"]:disabled { opacity: 0.5; }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>Schädigt Online-Piraterie Netflix? – Facharbeit (Deniz Kilicsoy)</h1>
+  <span>KI-Assistent</span>
+</header>
+
+<div id="chat">
+  <div class="msg bot">Willkommen! Ich bin der KI-Assistent zur Facharbeit „Der Einfluss illegaler Streamingseiten auf legale Streaming-Anbieter – Schädigt Online-Piraterie Netflix?“ von Deniz Kilicsoy (Gymnasium Alfeld). Stell mir eine Frage zur Arbeit oder zu Fachbegriffen!</div>
+</div>
+
+<div class="suggestions" id="suggestions">
+  <button class="chip" type="button">Schädigt Piraterie Netflix?</button>
+  <button class="chip" type="button">Was ist der Sampling-Effekt?</button>
+  <button class="chip" type="button">Warum nutzen Leute Piraterie?</button>
+  <button class="chip" type="button">Was bedeutet SVOD vs. TVOD?</button>
+  <button class="chip" type="button">Was ist das Fazit?</button>
+</div>
+
+<form id="form">
+  <input id="input" type="text" placeholder="Frage zur Facharbeit eingeben..." autocomplete="off" />
+  <button id="sendBtn" type="submit">Senden</button>
+</form>
+
+<script>
+  const WORKER_URL = "https://facharbeit-ki.deniz-kilicsoy.workers.dev";
+
+  const FALLBACK_WISSEN = [
+    {
+      titel: "Leitfrage & Kennzahlen",
+      keywords: ["thema", "leitfrage", "netflix", "abonnenten", "zahlen", "deutschland"],
+      antwort: "Netflix erreichte 301,6 Mio. Abonnenten weltweit (davon 16,59 Mio. in Deutschland) und 94 Mio. Nutzer im Werbe-Abo (Singh, 2026). Die Arbeit untersucht, wie stark Online-Piraterie dieses Modell schädigt."
+    },
+    {
+      titel: "Studien & Verdrängungseffekt",
+      keywords: ["studie", "poort", "danaher", "matos", "4%", "18%", "sperren"],
+      antwort: "Poort et al. (2018) zeigen, dass über 95 % der Piraten auch legal konsumieren und der geschätzte Umsatzverlust der Filmindustrie bei ca. 4,1 % liegt. Ein passender legaler Katalog senkte Piraterie um 18 % (Godinho de Matos et al., 2021)."
+    },
+    {
+      titel: "Fazit der Facharbeit",
+      keywords: ["fazit", "ergebnis", "schluss", "schädigt", "antwort"],
+      antwort: "Differenziertes Ja: Der Schaden (ca. 4 %) ist geringer als oft behauptet. Entscheidend gegen Piraterie sind faires Preis-Leistungs-Verhältnis, Komfort, globale Verfügbarkeit und wenig Marktfragmentierung."
+    }
+  ];
+
+  const chat = document.getElementById("chat");
+  const form = document.getElementById("form");
+  const input = document.getElementById("input");
+  const sendBtn = document.getElementById("sendBtn");
+
+  function addMessage(text, sender) {
+    const div = document.createElement("div");
+    div.className = "msg " + sender;
+    div.textContent = text;
+    chat.appendChild(div);
+    chat.scrollTop = chat.scrollHeight;
+    return div;
+  }
+
+  function localFallback(question) {
+    const q = question.toLowerCase();
+    for (const item of FALLBACK_WISSEN) {
+      if (item.keywords.some(kw => q.includes(kw))) {
+        return `📌 ${item.titel}\n\n${item.antwort}`;
+      }
+    }
+    return "Die KI-Verbindung ist gerade ausgelastet. Frag gerne nach den Kennzahlen, den Studien (Poort, Danaher, Godinho de Matos) oder dem Fazit der Facharbeit.";
+  }
+
+  async function handleQuery(text) {
+    const clean = text.trim();
+    if (!clean) return;
+    addMessage(clean, "user");
+    input.value = "";
+    sendBtn.disabled = true;
+
+    const loadingMsg = addMessage("Denkt nach...", "bot");
+
+    try {
+      const res = await fetch(WORKER_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ question: clean })
+      });
+      const data = await res.json();
+      if (res.ok && data.answer) {
+        loadingMsg.textContent = data.answer;
+      } else {
+        loadingMsg.textContent = localFallback(clean);
+      }
+    } catch {
+      loadingMsg.textContent = localFallback(clean);
+    } finally {
+      sendBtn.disabled = false;
+    }
+  }
+
+  form.addEventListener("submit", (e) => {
+    e.preventDefault();
+    handleQuery(input.value);
+  });
+
+  document.querySelectorAll(".chip").forEach(btn => {
+    btn.addEventListener("click", () => handleQuery(btn.textContent));
+  });
+</script>
+</body>
+</html>
