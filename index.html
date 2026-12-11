@@ -102,33 +102,32 @@
     return "Die KI-Verbindung ist gerade ausgelastet. Frag gerne nach den Kennzahlen, den Studien (Poort, Danaher, Godinho de Matos) oder dem Fazit der Facharbeit.";
   }
 
-  async function handleQuery(text) {
-    const clean = text.trim();
-    if (!clean) return;
-    addMessage(clean, "user");
-    input.value = "";
-    sendBtn.disabled = true;
+    async function handleQuery(text) {
+  const clean = (text || "").trim();
+  if (!clean) return;
 
-    const loadingMsg = addMessage("Denkt nach...", "bot");
+  addMessage(clean, "user");
+  const loadingMsg = addMessage("Denkt nach...", "bot");
 
-    try {
-      const res = await fetch(WORKER_URL, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ question: clean })
-      });
-      const data = await res.json();
-      if (res.ok && data.answer) {
-        loadingMsg.textContent = data.answer;
-      } else {
-        loadingMsg.textContent = localFallback(clean);
-      }
-    } catch {
-      loadingMsg.textContent = localFallback(clean);
-    } finally {
-      sendBtn.disabled = false;
+  try {
+    const res = await fetch("https://facharbeit-ki.deniz-kilicsoy.workers.dev/", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ question: clean })
+    });
+
+    const data = await res.json().catch(() => ({}));
+
+    if (!res.ok || !data.answer) {
+      loadingMsg.textContent = `Debug-Fehler (HTTP ${res.status}): ${data.error || "Keine Antwort im JSON"}`;
+      return;
     }
+
+    loadingMsg.textContent = data.answer;
+  } catch (err) {
+    loadingMsg.textContent = `Debug-Netzwerkfehler: ${err.message}`;
   }
+}
 
   form.addEventListener("submit", (e) => {
     e.preventDefault();
